@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Autorização Conta Azul</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f8; color: #1f2a37;
+         margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  main { background: #fff; max-width: 520px; width: calc(100% - 32px); padding: 32px; border-radius: 12px;
+         box-shadow: 0 2px 12px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 1.3rem; margin: 0 0 8px; }
+  p { line-height: 1.5; color: #4b5563; }
+  .codigo { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.8rem; letter-spacing: .08em;
+            background: #eef2ff; border: 1px dashed #6366f1; border-radius: 8px; padding: 16px; margin: 20px 0;
+            word-break: break-all; }
+  button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 12px 24px; font-size: 1rem;
+           cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  .tempo { margin-top: 16px; font-weight: 600; }
+  .expirado { color: #b91c1c; }
+  .erro { color: #b91c1c; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Autorização do Conta Azul</h1>
+  <div id="conteudo"><p>Carregando…</p></div>
+</main>
+<script>
+  // Página estática: só mostra o código que veio no endereço. Nada é enviado a nenhum servidor.
+  const params = new URLSearchParams(window.location.search);
+  const codigo = params.get("code");
+  const erro = params.get("error");
+  const conteudo = document.getElementById("conteudo");
+  conteudo.textContent = "";
+
+  function paragrafo(texto, classe) {
+    const p = document.createElement("p");
+    p.textContent = texto;
+    if (classe) p.className = classe;
+    conteudo.appendChild(p);
+    return p;
+  }
+
+  if (codigo) {
+    paragrafo("Autorização concluída. Copie o código abaixo e use no comando trocar-codigo:");
+    const caixa = document.createElement("div");
+    caixa.className = "codigo";
+    caixa.textContent = codigo;
+    conteudo.appendChild(caixa);
+
+    const botao = document.createElement("button");
+    botao.textContent = "Copiar código";
+    botao.onclick = async () => {
+      try { await navigator.clipboard.writeText(codigo); botao.textContent = "Copiado!"; }
+      catch (e) { botao.textContent = "Selecione e copie manualmente"; }
+    };
+    conteudo.appendChild(botao);
+
+    const tempo = paragrafo("", "tempo");
+    const fim = Date.now() + 3 * 60 * 1000;
+    const tick = () => {
+      const s = Math.max(0, Math.round((fim - Date.now()) / 1000));
+      if (s === 0) {
+        tempo.textContent = "O código expirou. Gere um novo pelo link de autorização.";
+        tempo.className = "tempo expirado";
+        return;
+      }
+      tempo.textContent = `O código vale por mais ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      setTimeout(tick, 1000);
+    };
+    tick();
+
+    // tira o código da barra de endereço e do histórico depois de exibido
+    history.replaceState(null, "", window.location.pathname);
+  } else if (erro) {
+    paragrafo("A autorização não foi concluída.", "erro");
+    paragrafo("Detalhe: " + (params.get("error_description") || erro));
+  } else {
+    paragrafo("Esta página recebe o retorno da autorização do Conta Azul para a integração EVO.");
+  }
+</script>
+</body>
+</html>
